@@ -49,6 +49,7 @@ esac
 cat << EOF > "$HOME/moodle-dev/.moodle-env"
 export MOODLE_DOCKER_PHP_VERSION="$PHP_VERSION"
 export MOODLE_DOCKER_DB_VERSION="$DB_VERSION"
+export MOODLE_DOCKER_WEB_PORT="0.0.0.0:8000"
 EOF
 source "$HOME/moodle-dev/.moodle-env"
 
@@ -112,21 +113,42 @@ echo "--> Refazendo links dos plugins conforme a estrutura da branch..."
 
 cd "$DOCKER_DIR"
 
-# 2. Atualizar banco de dados, Restaurar ou Resetar
+# 2. Inicializar / recriar contêineres conforme a necessidade
+if [ "$RESTORE_DB" = true ] || [ "$RESET_DB" = true ]; then
+    echo "--> Reinicializando contêineres e volumes para reset/restore..."
+    bin/moodle-docker-compose down -v
+    bin/moodle-docker-compose up -d
+else
+    # Recria o servidor web com a imagem do PHP correta e garante rotas do Apache
+    echo "--> Recriando webserver (PHP $PHP_VERSION)..."
+    bin/moodle-docker-compose up -d webserver
+fi
+
+# 3. Sincronizar dependências do Composer (Essencial tanto no Moodle 5.x quanto na transição 5.x -> 4.x)
+echo "--> Sincronizando dependências do Composer (vendor/)..."
+bin/moodle-docker-compose exec -T webserver bash -c '
+    git config --global --add safe.directory /var/www/html
+    cd /var/www/html
+    if [ -f composer.json ]; then
+        if [ ! -f composer.phar ]; then
+            curl -sS https://getcomposer.org/installer | php
+        fi
+        php composer.phar install --no-interaction
+    fi
+'
+
+# 4. Aguardar o banco de dados estar pronto
+echo "Aguardando o banco iniciar..."
+until bin/moodle-docker-compose exec -T db pg_isready -U moodle > /dev/null 2>&1; do
+    sleep 1
+done
+
+# 5. Atualizar banco de dados, Restaurar ou Resetar
 if [ "$RESTORE_DB" = true ]; then
     BACKUP_FILE="$HOME/moodle-dev/db-backups/${BRANCH}.sql"
     echo "--> Verificando se existe backup para a branch $BRANCH..."
     if [ -f "$BACKUP_FILE" ]; then
         echo "--> Restaurando o banco de dados a partir do backup $BACKUP_FILE..."
-        bin/moodle-docker-compose down -v
-        bin/moodle-docker-compose up -d
-        
-        echo "Aguardando o banco iniciar..."
-        until bin/moodle-docker-compose exec -T db pg_isready -U moodle > /dev/null 2>&1; do
-            sleep 1
-        done
-        
-        echo "Aplicando backup..."
         cat "$BACKUP_FILE" | bin/moodle-docker-compose exec -T db psql -U moodle -d moodle
         echo "Backup restaurado com sucesso!"
     else
@@ -137,30 +159,12 @@ if [ "$RESTORE_DB" = true ]; then
 fi
 
 if [ "$RESET_DB" = true ]; then
-    echo "--> Resetando o banco de dados do zero..."
-    bin/moodle-docker-compose down -v
-    bin/moodle-docker-compose up -d
-    
-    echo "Aguardando o banco iniciar..."
-    until bin/moodle-docker-compose exec -T db pg_isready -U moodle > /dev/null 2>&1; do
-        sleep 1
-    done
-    
     echo "Instalando o banco de dados do Moodle..."
     bin/moodle-docker-compose exec -T webserver php admin/cli/install_database.php --agree-license --fullname="Docker Moodle" --shortname="docker_moodle" --adminpass="test" --adminemail="admin@example.com"
     
     echo "Instalando os tipos de conteúdo H5P padrão..."
     bin/moodle-docker-compose exec -T webserver php admin/cli/scheduled_task.php --execute='\core\task\h5p_get_content_types_task' || true
 elif [ "$RESTORE_DB" = false ]; then
-    # Recria o servidor web com a imagem do PHP correta e garante rotas do Apache
-    echo "--> Recriando webserver (PHP $PHP_VERSION)..."
-    bin/moodle-docker-compose up -d webserver
-
-    echo "Aguardando o banco iniciar..."
-    until bin/moodle-docker-compose exec -T db pg_isready -U moodle > /dev/null 2>&1; do
-        sleep 1
-    done
-
     echo "--> Tentando atualizar o banco de dados atual..."
     # Atualiza o banco; se falhar porque a versão é mais antiga, avisa o usuário
     if ! bin/moodle-docker-compose exec -T webserver php admin/cli/upgrade.php --non-interactive; then
@@ -171,7 +175,7 @@ elif [ "$RESTORE_DB" = false ]; then
     fi
 fi
 
-# 2.5 Garantir integridade de imagens referenciadas no banco (evita Whoops em imagens ausentes)
+# 6. Garantir integridade de imagens referenciadas no banco (evita Whoops em imagens ausentes)
 echo "--> Verificando integridade de arquivos de imagem no moodledata..."
 bin/moodle-docker-compose exec -T webserver php -r '
     define("CLI_SCRIPT", true);
@@ -201,20 +205,7 @@ bin/moodle-docker-compose exec -T webserver php -r '
     }
 ' 2>/dev/null || true
 
-# 3. Instalar as dependências do Composer (Essencial no Moodle 5.x)
-echo "--> Resolvendo dependências do Composer..."
-bin/moodle-docker-compose exec -T webserver bash -c '
-    git config --global --add safe.directory /var/www/html
-    cd /var/www/html
-    if [ -f composer.json ]; then
-        if [ ! -f composer.phar ]; then
-            curl -sS https://getcomposer.org/installer | php
-        fi
-        php composer.phar install --no-interaction
-    fi
-'
-
-# 4. Limpar caches (Evita erros de hooks/classes perdidas)
+# 7. Limpar caches (Evita erros de hooks/classes perdidas)
 echo "--> Limpando caches do Moodle e muc..."
 bin/moodle-docker-compose exec -T webserver rm -rf /var/www/moodledata/cache /var/www/moodledata/localcache /var/www/moodledata/muc
 bin/moodle-docker-compose exec -T webserver php admin/cli/purge_caches.php

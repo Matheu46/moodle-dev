@@ -29,6 +29,8 @@ Identifique o componente pelo nome da pasta (convenção de nomenclatura Moodle)
 - `qbank_*` → Tipo: `qbank` (Banco de questões)
 - `tiny_*` → Tipo: `tiny` (Plugin do editor TinyMCE)
 - `report_*` → Tipo: `report` (Relatório)
+- `contenttype_*` → Tipo: `contenttype` (Tipo de conteúdo do Banco de Conteúdo)
+- `h5plib_*` → Tipo: `h5plib` (Biblioteca H5P / H5P Library em `h5p/h5plib`)
 
 ### ETAPA 2: Leitura Obrigatória de Diretrizes do MoMoPDA
 **Antes de gerar ou alterar código**, você DEVE ler e seguir os arquivos pertinentes em `momopda/.prompts/`:

@@ -17,8 +17,24 @@
       "path": "meus-plugins/local_quicknote"
     },
     {
+      "name": "📝 local_fileoptimizer",
+      "path": "meus-plugins/local_fileoptimizer"
+    },
+    {
+      "name": "📝 block_quicktasks",
+      "path": "meus-plugins/block_quicktasks"
+    },
+    {
+      "name": "📝 block_quickcards",
+      "path": "meus-plugins/block_quickcards"
+    },
+    {
       "name": "🎨 local_h5pthemer",
       "path": "meus-plugins/local_h5pthemer"
+    },
+    {
+      "name": "🎨 contenttype_h5p_assistant",
+      "path": "meus-plugins/contenttype_h5p_assistant"
     },
     {
       "name": "💬 mod_dialoguebuilder",

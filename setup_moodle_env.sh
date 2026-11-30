@@ -51,6 +51,7 @@ fi
 
 export MOODLE_DOCKER_WWWROOT="$HOME/moodle-dev/moodle"
 export MOODLE_DOCKER_DB=pgsql
+export MOODLE_DOCKER_WEB_PORT="${MOODLE_DOCKER_WEB_PORT:-0.0.0.0:8000}"
 mkdir -p "$HOME/moodle-dev/moodledata/filedir" && chmod -R 777 "$HOME/moodle-dev/moodledata" 2>/dev/null || true
 
 cd "$HOME/moodle-dev/moodle-docker"

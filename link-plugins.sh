@@ -46,6 +46,7 @@ for PLUGIN_PATH in "$PLUGINS_BASE_DIR"/*; do
         "report")  TARGET_DIR="report" ;;
         "qtype")       TARGET_DIR="question/type" ;;
         "contenttype") TARGET_DIR="contentbank/contenttype" ;;
+        "h5plib")      TARGET_DIR="h5p/h5plib" ;;
         *)             continue ;;
     esac
     

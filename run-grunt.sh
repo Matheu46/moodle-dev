@@ -50,6 +50,8 @@ for plugin in $HOME/moodle-dev/meus-plugins/*; do
                 "tool")    target_dir="admin/tool" ;;
                 "report")  target_dir="report" ;;
                 "qtype")   target_dir="question/type" ;;
+                "contenttype") target_dir="contentbank/contenttype" ;;
+                "h5plib")      target_dir="h5p/h5plib" ;;
                 *)         continue ;;
             esac
             
