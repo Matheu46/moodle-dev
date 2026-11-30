@@ -4,6 +4,8 @@
 /moodledata/
 /momopda/
 /db-backups/
+/meus-plugins/
+/fileoptimizer-worker/
 
 # Scripts gerados dinamicamente e arquivos de ambiente local
 /start-moodle.sh
